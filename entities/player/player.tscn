@@ -1,0 +1,143 @@
+[gd_scene format=3 uid="uid://demitl5s6s1sq"]
+
+[ext_resource type="Script" uid="uid://d0pdrt44q62l3" path="res://entities/player/player_controller.gd" id="1_symyc"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_symyc"]
+albedo_color = Color(0, 0.92156863, 0.47058824, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_sfv1e"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_abrql"]
+albedo_color = Color(1, 0.49121583, 0.5730693, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_sglur"]
+radius = 0.29
+height = 0.215
+
+[sub_resource type="SphereMesh" id="SphereMesh_qiwj3"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_sglur"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_bls4j"]
+radius = 0.1
+height = 0.2
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fkugw"]
+albedo_color = Color(0, 0, 0, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_8fjmc"]
+radius = 0.01
+height = 0.01
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_symyc"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_abrql"]
+
+[sub_resource type="Gradient" id="Gradient_sglur"]
+colors = PackedColorArray(1, 0.26000598, 0.2008352, 1, 1, 0.25882354, 0.2, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_bls4j"]
+gradient = SubResource("Gradient_sglur")
+width = 126
+
+[node name="Player" type="CharacterBody3D" unique_id=1586737837 node_paths=PackedStringArray("camera_pivot", "visual_mesh", "spring_arm", "charge_bar_ui")]
+script = ExtResource("1_symyc")
+camera_pivot = NodePath("CameraPivot")
+visual_mesh = NodePath("Frog")
+spring_arm = NodePath("CameraPivot/SpringArm3D")
+charge_bar_ui = NodePath("UI/ChargeBar")
+hop_forward_force = 2.5
+hop_upward_force = 2.0
+hop_cooldown = 0.1
+max_forward_jump = 15.0
+max_upward_jump = 15.0
+max_charge_time = 2.0
+
+[node name="Frog" type="MeshInstance3D" parent="." unique_id=653749543]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_symyc")
+mesh = SubResource("SphereMesh_sfv1e")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Frog" unique_id=1407480944]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7340266e-09, 0, 0.26436692)
+material_override = SubResource("StandardMaterial3D_abrql")
+mesh = SubResource("SphereMesh_sglur")
+
+[node name="MeshInstance3D8" type="MeshInstance3D" parent="Frog" unique_id=2002215516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.7340266e-09, -0.037812382, 0.26436692)
+material_override = SubResource("StandardMaterial3D_abrql")
+mesh = SubResource("SphereMesh_sglur")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="Frog" unique_id=1545020291]
+transform = Transform3D(0.22974452, 1.555475e-08, 6.7460917e-09, -9.892415e-09, 0.3143928, 0.29302555, 2.605102e-09, -0.1779256, 0.51777333, 0.489, -0.19, -0.10199995)
+material_override = SubResource("StandardMaterial3D_symyc")
+mesh = SubResource("SphereMesh_qiwj3")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="Frog" unique_id=1228588239]
+transform = Transform3D(0.22974452, 1.555475e-08, 6.7460917e-09, -9.892415e-09, 0.3143928, 0.29302555, 2.605102e-09, -0.1779256, 0.51777333, -0.489, -0.1967023, -0.10200004)
+material_override = SubResource("StandardMaterial3D_symyc")
+mesh = SubResource("SphereMesh_qiwj3")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="Frog" unique_id=60035054]
+transform = Transform3D(0.22974451, -1.6580644e-08, 3.3215066e-08, 1.9695552e-08, 0.037897903, -0.46336564, 1.6149343e-08, 0.18966046, 0.09258961, 0.3954321, -0.18827718, 0.41400003)
+material_override = SubResource("StandardMaterial3D_symyc")
+mesh = SubResource("SphereMesh_qiwj3")
+
+[node name="MeshInstance3D9" type="MeshInstance3D" parent="Frog" unique_id=79068071]
+transform = Transform3D(0.22974451, -1.6580644e-08, 3.3215066e-08, 1.9695552e-08, 0.037897903, -0.46336564, 1.6149343e-08, 0.18966046, 0.09258961, -0.395, -0.188, 0.414)
+material_override = SubResource("StandardMaterial3D_symyc")
+mesh = SubResource("SphereMesh_qiwj3")
+
+[node name="MeshInstance3D6" type="MeshInstance3D" parent="Frog" unique_id=696007992]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15699998, 0.45, 0.304)
+material_override = SubResource("StandardMaterial3D_sglur")
+mesh = SubResource("SphereMesh_bls4j")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Frog/MeshInstance3D6" unique_id=1831163662]
+transform = Transform3D(4.3423247, 0.28362975, -0.27045175, -0.42663518, 0.26463002, 3.5071394, -1.8732898, 0.5971911, -1.4256513, 0.037462205, 0.038149774, 0.086704224)
+material_override = SubResource("StandardMaterial3D_fkugw")
+mesh = SubResource("SphereMesh_8fjmc")
+
+[node name="MeshInstance3D7" type="MeshInstance3D" parent="Frog" unique_id=1261703240]
+transform = Transform3D(0.767993, 0, -0.6404583, 0, 1, 0, 0.6404583, 0, 0.767993, -0.157, 0.45, 0.304)
+material_override = SubResource("StandardMaterial3D_sglur")
+mesh = SubResource("SphereMesh_bls4j")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Frog/MeshInstance3D7" unique_id=107212597]
+transform = Transform3D(4.3423247, 0.28362975, -0.27045175, -0.42663518, 0.26463002, 3.5071394, -1.8732898, 0.5971911, -1.4256513, 0.037462205, 0.038149774, 0.086704224)
+material_override = SubResource("StandardMaterial3D_fkugw")
+mesh = SubResource("SphereMesh_8fjmc")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1761832531]
+shape = SubResource("SphereShape3D_symyc")
+
+[node name="CameraPivot" type="Marker3D" parent="." unique_id=1865839604]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5990222, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot" unique_id=1040669954]
+shape = SubResource("SphereShape3D_abrql")
+spring_length = 5.0
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D" unique_id=1035892979]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5870334, 3.8398736)
+near = 0.01
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=1651099152]
+
+[node name="ChargeBar" type="TextureProgressBar" parent="UI" unique_id=388048138]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -63.0
+offset_top = -61.0
+offset_right = 63.0
+offset_bottom = -50.97998
+grow_horizontal = 2
+grow_vertical = 0
+max_value = 1.0
+step = 0.01
+nine_patch_stretch = true
+texture_progress = SubResource("GradientTexture1D_bls4j")
+texture_progress_offset = Vector2(2, 2)

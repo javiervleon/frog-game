@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://c8ergs0cgrpo8"]
+
+[ext_resource type="Script" uid="uid://dkst0kxf7mli3" path="res://systems/fallplatform.gd" id="1_4p8v3"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_j2kkw"]
+size = Vector3(5, 0.5, 5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fnh5m"]
+size = Vector3(5, 0.5, 5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_r5r68"]
+size = Vector3(5, 0.75, 5)
+
+[node name="FallPlatform" type="AnimatableBody3D" unique_id=541552699]
+script = ExtResource("1_4p8v3")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1608043304]
+mesh = SubResource("BoxMesh_j2kkw")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=411069939]
+shape = SubResource("BoxShape3D_fnh5m")
+
+[node name="PlayerDetector" type="Area3D" parent="." unique_id=610947744]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PlayerDetector" unique_id=825915592]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1248883, 0)
+shape = SubResource("BoxShape3D_r5r68")
