@@ -6,7 +6,6 @@ extends CharacterBody3D
 @export var spring_arm: SpringArm3D
 
 @export_group("UI")
-# Reference to your TextureProgressBar node
 @export var charge_bar_ui: TextureProgressBar 
 
 @export_group("Zoom and camera")
@@ -18,10 +17,10 @@ extends CharacterBody3D
 @export var min_zoom = 2.5
 @export var max_zoom = 6.0
 
-@export_group("Basic movement jumps")
-@export var hop_forward_force: float = 4.0   
-@export var hop_upward_force: float = 3.0    
-@export var hop_cooldown: float = 0.4
+@export_group("Walking Movement")
+@export var walk_speed: float = 6.0
+@export var acceleration: float = 40.0 # Qué tan rápido alcanza la velocidad máxima
+@export var friction: float = 50.0     # Qué tan rápido frena al soltar las teclas
 
 @export_group("Charged jump")
 @export var min_forward_jump: float = 2.0    
@@ -33,12 +32,20 @@ extends CharacterBody3D
 @export_group("Wall Interaction")
 @export var wall_bounciness: float = 0.6     
 
-# internal variables
+@export_group("Surfaces")
+@export var ice_acceleration: float = 5.0 # Aceleración muy baja para simular resbalar
+@export var ice_friction: float = 2.0     # Fricción muy baja para derrapar al frenar
+@export var sticky_multiplier: float = 0.7 
+
+# Internal variables
 var is_charging: bool = false
 var current_charge: float = 0.0
-var hop_timer: float = 0.0
 var was_on_floor: bool = true
 var target_zoom: float = 5.0
+
+# Surface states
+var on_ice: bool = false
+var on_sticky: bool = false
 
 var gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
@@ -48,16 +55,14 @@ func _ready() -> void:
 		printerr("Missing nodes in inspector.")
 	
 	if visual_mesh:
-		# the frog is looking forward (to -Z) by default
 		visual_mesh.rotation.y = PI 
 		
 	if spring_arm:
 		target_zoom = spring_arm.spring_length
 		
-	# Ensure the UI bar is hidden when the game starts
 	if charge_bar_ui:
 		charge_bar_ui.visible = false
-		charge_bar_ui.max_value = 1.0 # Force max value to 1.0 just in case
+		charge_bar_ui.max_value = 1.0 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if Input.is_action_just_pressed("reset"):
@@ -89,42 +94,54 @@ func _physics_process(delta: float) -> void:
 	if spring_arm:
 		spring_arm.spring_length = lerp(spring_arm.spring_length, target_zoom, delta * 10.0)
 
-	# Floor sticky logic
-	if is_on_floor() and not was_on_floor:
-		velocity = Vector3.ZERO 
+	# --- 1. DETECCIÓN DE SUPERFICIES ---
+	on_ice = false
+	on_sticky = false
+	if is_on_floor():
+		for i in get_slide_collision_count():
+			var collision = get_slide_collision(i)
+			var collider = collision.get_collider()
+			if collider:
+				if collider.is_in_group("Ice"):
+					on_ice = true
+					break 
+				elif collider.is_in_group("Sticky"):
+					on_sticky = true
+					break
+
+	# --- 2. LÓGICA DE ATERRIZAJE ---
+	var just_landed = is_on_floor() and not was_on_floor
+	if just_landed:
+		if on_ice:
+			velocity.y = 0 
+		else:
+			# Al caer en piso normal o pegajoso, cortamos la velocidad drásticamente
+			# para mantener la precisión, pero no a cero absoluto para que caminar sea fluido
+			velocity.x *= 0.1
+			velocity.z *= 0.1
 	
-	if not is_on_floor():
-		velocity.y -= gravity * delta
-	else:
-		if not is_charging and hop_timer <= 0:
-			velocity.x = 0
-			velocity.z = 0
+	velocity.y -= gravity * delta
+	
+	# --- 3. MOVIMIENTO AL CAMINAR ---
+	_handle_walking(delta)
 
-	if hop_timer > 0:
-		hop_timer -= delta
-
+	# --- 4. SALTO CARGADO ---
 	_handle_charged_jump(delta)
-	_handle_hops()
 	
-	# Store velocity BEFORE sliding to calculate the correct bounce vector
 	var pre_slide_velocity = velocity
+	was_on_floor = is_on_floor()
 	
 	move_and_slide()
 	
-	# Wall bounce logic (only if in the air)
+	# --- 5. REBOTES EN EL AIRE ---
 	if is_on_wall() and not is_on_floor():
 		var wall_normal = get_wall_normal()
-		# Bounce the original velocity against the wall normal
 		var bounced_vel = pre_slide_velocity.bounce(wall_normal)
 		
-		# Apply the bounce horizontally, keeping gravity's natural arc on Y
 		velocity.x = bounced_vel.x * wall_bounciness
 		velocity.z = bounced_vel.z * wall_bounciness
 		
-		# Rotate the frog visually to face the new bounce direction
 		_rotate_mesh(velocity)
-
-	was_on_floor = is_on_floor()
 
 func _rotate_camera(move_x: float, move_y: float) -> void:
 	if camera_pivot and spring_arm:
@@ -132,48 +149,62 @@ func _rotate_camera(move_x: float, move_y: float) -> void:
 		spring_arm.rotation_degrees.x -= move_y
 		spring_arm.rotation_degrees.x = clamp(spring_arm.rotation_degrees.x, min_pitch, max_pitch)
 
-func _handle_hops() -> void:
-	if is_on_floor() and not is_charging and hop_timer <= 0:
-		# Get both input axes
-		var z_input = Input.get_axis("move_back", "move_forward") 
-		var x_input = Input.get_axis("move_left", "move_right")
+func _handle_walking(delta: float) -> void:
+	# Solo caminamos si estamos en el suelo y NO estamos cargando un salto
+	if is_on_floor():
+		if is_charging:
+			# Si estamos cargando el salto, la rana se detiene. 
+			# Usamos fricción para que frene suavemente si estaba caminando en hielo.
+			var current_friction = ice_friction if on_ice else friction
+			velocity.x = move_toward(velocity.x, 0, current_friction * delta)
+			velocity.z = move_toward(velocity.z, 0, current_friction * delta)
+			return
+
+		var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		
-		if z_input != 0 or x_input != 0:
-			# 1. Get the forward vector of the camera and flatten it
-			var forward_dir = -camera_pivot.global_transform.basis.z
+		# Ajustes por superficie
+		var current_speed = walk_speed
+		var current_accel = ice_acceleration if on_ice else acceleration
+		var current_friction = ice_friction if on_ice else friction
+		
+		if on_sticky:
+			current_speed *= sticky_multiplier
+
+		if input_dir != Vector2.ZERO:
+			# Mover relativo a la cámara
+			var forward_dir = camera_pivot.global_transform.basis.z
 			forward_dir.y = 0
 			forward_dir = forward_dir.normalized()
 			
-			# 2. Get the right vector of the camera and flatten it
 			var right_dir = camera_pivot.global_transform.basis.x
 			right_dir.y = 0
 			right_dir = right_dir.normalized()
 			
-			# 3. Combine them based on the player's input
-			var move_dir = (forward_dir * z_input + right_dir * x_input).normalized()
+			var move_dir = (forward_dir * input_dir.y + right_dir * input_dir.x).normalized()
 			
-			# 4. Apply the hop force
-			velocity = move_dir * hop_forward_force
-			velocity.y = hop_upward_force
-			hop_timer = hop_cooldown
+			velocity.x = move_toward(velocity.x, move_dir.x * current_speed, current_accel * delta)
+			velocity.z = move_toward(velocity.z, move_dir.z * current_speed, current_accel * delta)
 			
-			# rotate the frog to face the impulse
-			_rotate_mesh(velocity)
+			# Rotar visualmente (interpolado para que no sea un giro robótico instantáneo)
+			if visual_mesh:
+				var target_angle = atan2(velocity.x, velocity.z)
+				# 10.0 es la velocidad de giro visual, puedes subirlo si quieres que gire más rápido
+				visual_mesh.rotation.y = lerp_angle(visual_mesh.rotation.y, target_angle, 15.0 * delta) 
+		else:
+			# Frenar cuando no se presionan teclas
+			velocity.x = move_toward(velocity.x, 0, current_friction * delta)
+			velocity.z = move_toward(velocity.z, 0, current_friction * delta)
 
 func _handle_charged_jump(delta: float) -> void:
 	if not is_on_floor():
 		is_charging = false
 		current_charge = 0.0
-		# Hide UI if falling
 		if charge_bar_ui: charge_bar_ui.visible = false
 		return
 
 	if Input.is_action_just_pressed("jump"):
 		is_charging = true
 		current_charge = 0.0
-		velocity.x = 0
-		velocity.z = 0
-		# Show and reset UI when starting charge
 		if charge_bar_ui: 
 			charge_bar_ui.visible = true
 			charge_bar_ui.value = 0.0
@@ -182,14 +213,12 @@ func _handle_charged_jump(delta: float) -> void:
 		current_charge += delta
 		current_charge = clamp(current_charge, 0.0, max_charge_time)
 		
-		# Update UI progress bar
 		if charge_bar_ui:
 			var charge_ratio = current_charge / max_charge_time
 			charge_bar_ui.value = charge_ratio
 
 	if Input.is_action_just_released("jump") and is_charging:
 		is_charging = false
-		# Hide UI when jump is executed
 		if charge_bar_ui: charge_bar_ui.visible = false
 		_execute_charged_jump()
 
@@ -199,18 +228,20 @@ func _execute_charged_jump() -> void:
 	var forward_f = lerp(min_forward_jump, max_forward_jump, charge_ratio)
 	var upward_f = lerp(min_upward_jump, max_upward_jump, charge_ratio)
 	
-	# Camera pivot is used for the jump direction
+	if on_sticky:
+		forward_f *= sticky_multiplier
+		upward_f *= sticky_multiplier
+	
 	var jump_dir = -camera_pivot.global_transform.basis.z
-	jump_dir.y = 0 # Ignore the camera pitch
+	jump_dir.y = 0 
 	jump_dir = jump_dir.normalized()
 	
 	velocity = jump_dir * forward_f
 	velocity.y = upward_f
 	
-	# Rotate the frog into the jump direction
 	_rotate_mesh(jump_dir)
 
 func _rotate_mesh(direction: Vector3) -> void:
+	# Esta función se mantiene para giros instantáneos (como al rebotar o saltar)
 	if visual_mesh and (direction.x != 0 or direction.z != 0):
-		# atan2 to calculate the right angle at Y axis
 		visual_mesh.rotation.y = atan2(direction.x, direction.z)

@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://dthqigiwnrqxe"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_masoj"]
+albedo_color = Color(0.52352476, 0.9999998, 0.99658066, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_j2kkw"]
+size = Vector3(5, 0.5, 5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fnh5m"]
+size = Vector3(5, 0.5, 5)
+
+[node name="IcePlatform" type="StaticBody3D" unique_id=1326208201 groups=["Ice"]]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1608043304]
+material_override = SubResource("StandardMaterial3D_masoj")
+mesh = SubResource("BoxMesh_j2kkw")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=411069939]
+shape = SubResource("BoxShape3D_fnh5m")

@@ -2,6 +2,9 @@
 
 [ext_resource type="Script" uid="uid://dkst0kxf7mli3" path="res://systems/fallplatform.gd" id="1_4p8v3"]
 
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4p8v3"]
+albedo_color = Color(0.88839704, 0.7167958, 0.07532915, 1)
+
 [sub_resource type="BoxMesh" id="BoxMesh_j2kkw"]
 size = Vector3(5, 0.5, 5)
 
@@ -15,6 +18,7 @@ size = Vector3(5, 0.75, 5)
 script = ExtResource("1_4p8v3")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1608043304]
+material_override = SubResource("StandardMaterial3D_4p8v3")
 mesh = SubResource("BoxMesh_j2kkw")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=411069939]

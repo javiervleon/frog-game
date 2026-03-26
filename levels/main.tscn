@@ -2,12 +2,16 @@
 
 [ext_resource type="PackedScene" uid="uid://demitl5s6s1sq" path="res://entities/player/player.tscn" id="1_2262g"]
 [ext_resource type="PackedScene" uid="uid://c8ergs0cgrpo8" path="res://entities/platforms/fallplatform.tscn" id="2_wdj6m"]
+[ext_resource type="PackedScene" uid="uid://dthqigiwnrqxe" path="res://entities/platforms/iceplatform.tscn" id="3_l8qe7"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_wdj6m"]
 size = Vector3(5, 0.5, 5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_l8qe7"]
 size = Vector3(5, 0.5, 5)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_l8qe7"]
+albedo_color = Color(0.3699777, 0.21442065, 0.13671282, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_l8qe7"]
 size = Vector3(5, 10, 5)
@@ -37,6 +41,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 85)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.632551, 7.0546994, 60.07981)
 fall_delay = 1.8
 
+[node name="IcePlatform" parent="." unique_id=243768677 instance=ExtResource("3_l8qe7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8499274, 4.144039, 74.20002)
+
 [node name="Platform" type="StaticBody3D" parent="." unique_id=245969266]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.602984, 67.88841)
 
@@ -46,10 +53,11 @@ mesh = SubResource("BoxMesh_wdj6m")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Platform" unique_id=1775243908]
 shape = SubResource("BoxShape3D_l8qe7")
 
-[node name="Platform6" type="StaticBody3D" parent="." unique_id=1431495816]
+[node name="Platform6" type="StaticBody3D" parent="." unique_id=1431495816 groups=["Sticky"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.0982127, 3.7473435, 60.07981)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Platform6" unique_id=1633886350]
+material_override = SubResource("StandardMaterial3D_l8qe7")
 mesh = SubResource("BoxMesh_wdj6m")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Platform6" unique_id=1360303339]
@@ -80,15 +88,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.7816753, 42.94846)
 mesh = SubResource("BoxMesh_wdj6m")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Platform3" unique_id=504395652]
-shape = SubResource("BoxShape3D_l8qe7")
-
-[node name="Platform4" type="StaticBody3D" parent="." unique_id=343139005]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.180321, 9.883591)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Platform4" unique_id=360484339]
-mesh = SubResource("BoxMesh_wdj6m")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Platform4" unique_id=84963260]
 shape = SubResource("BoxShape3D_l8qe7")
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=275918924]
