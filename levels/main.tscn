@@ -36,6 +36,9 @@ background_color = Color(0.59533215, 1, 0.8950498, 1)
 
 [node name="Player" parent="." unique_id=1586737837 instance=ExtResource("1_2262g")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 85)
+hop_forward_force = 4.0
+hop_upward_force = 3.0
+hop_cooldown = 0.4
 
 [node name="FallPlatform" parent="." unique_id=541552699 instance=ExtResource("2_wdj6m")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.632551, 7.0546994, 60.07981)
@@ -63,13 +66,13 @@ mesh = SubResource("BoxMesh_wdj6m")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Platform6" unique_id=1360303339]
 shape = SubResource("BoxShape3D_l8qe7")
 
-[node name="Platform5" type="StaticBody3D" parent="." unique_id=1142956512]
+[node name="Wall" type="StaticBody3D" parent="." unique_id=1142956512]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.773134, 4.8952374, 67.88841)
 
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Platform5" unique_id=718931512]
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Wall" unique_id=718931512]
 mesh = SubResource("BoxMesh_l8qe7")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Platform5" unique_id=729120672]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Wall" unique_id=729120672]
 shape = SubResource("BoxShape3D_m1504")
 
 [node name="Platform2" type="StaticBody3D" parent="." unique_id=775391706]

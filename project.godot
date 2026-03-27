@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="paper-frog"
+config/name="frog-game"
 run/main_scene="uid://citqjcgev3dwn"
 config/features=PackedStringArray("4.6", "Forward Plus")
 config/icon="res://icon.svg"

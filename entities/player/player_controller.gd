@@ -17,10 +17,10 @@ extends CharacterBody3D
 @export var min_zoom = 2.5
 @export var max_zoom = 6.0
 
-@export_group("Walking Movement")
-@export var walk_speed: float = 6.0
-@export var acceleration: float = 40.0 # Qué tan rápido alcanza la velocidad máxima
-@export var friction: float = 50.0     # Qué tan rápido frena al soltar las teclas
+@export_group("Basic movement jumps")
+@export var hop_forward_force: float = 4.0   
+@export var hop_upward_force: float = 3.0    
+@export var hop_cooldown: float = 0.4
 
 @export_group("Charged jump")
 @export var min_forward_jump: float = 2.0    
@@ -33,15 +33,18 @@ extends CharacterBody3D
 @export var wall_bounciness: float = 0.6     
 
 @export_group("Surfaces")
-@export var ice_acceleration: float = 5.0 # Aceleración muy baja para simular resbalar
-@export var ice_friction: float = 2.0     # Fricción muy baja para derrapar al frenar
+@export var ice_friction: float = 2.0     
 @export var sticky_multiplier: float = 0.7 
 
 # Internal variables
 var is_charging: bool = false
 var current_charge: float = 0.0
+var hop_timer: float = 0.0
 var was_on_floor: bool = true
 var target_zoom: float = 5.0
+
+var is_jumping: bool = false 
+var air_time: float = 0.0 # NUEVO: Temporizador para la caída
 
 # Surface states
 var on_ice: bool = false
@@ -94,6 +97,12 @@ func _physics_process(delta: float) -> void:
 	if spring_arm:
 		spring_arm.spring_length = lerp(spring_arm.spring_length, target_zoom, delta * 10.0)
 
+	# --- TIEMPO EN EL AIRE ---
+	if is_on_floor():
+		air_time = 0.0
+	else:
+		air_time += delta
+
 	# --- 1. DETECCIÓN DE SUPERFICIES ---
 	on_ice = false
 	on_sticky = false
@@ -112,20 +121,32 @@ func _physics_process(delta: float) -> void:
 	# --- 2. LÓGICA DE ATERRIZAJE ---
 	var just_landed = is_on_floor() and not was_on_floor
 	if just_landed:
+		is_jumping = false 
 		if on_ice:
 			velocity.y = 0 
 		else:
-			# Al caer en piso normal o pegajoso, cortamos la velocidad drásticamente
-			# para mantener la precisión, pero no a cero absoluto para que caminar sea fluido
-			velocity.x *= 0.1
-			velocity.z *= 0.1
+			velocity = Vector3.ZERO 
 	
-	velocity.y -= gravity * delta
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	else:
+		velocity.y = -0.1
 	
-	# --- 3. MOVIMIENTO AL CAMINAR ---
-	_handle_walking(delta)
+	# --- 3. FRICCIÓN CONTINUA ---
+	if is_on_floor():
+		if not is_charging and hop_timer <= 0:
+			if on_ice:
+				velocity.x = move_toward(velocity.x, 0, ice_friction * delta)
+				velocity.z = move_toward(velocity.z, 0, ice_friction * delta)
+			else:
+				velocity.x = 0
+				velocity.z = 0
 
-	# --- 4. SALTO CARGADO ---
+	if hop_timer > 0:
+		hop_timer -= delta
+
+	# --- 4. SALTOS ---
+	_handle_hops()
 	_handle_charged_jump(delta)
 	
 	var pre_slide_velocity = velocity
@@ -133,14 +154,23 @@ func _physics_process(delta: float) -> void:
 	
 	move_and_slide()
 	
-	# --- 5. REBOTES EN EL AIRE ---
-	if is_on_wall() and not is_on_floor():
+	# --- 5. SOLUCIÓN AL "EDGE CATCHING" ---
+	# Si estamos cayendo y apenas llevamos menos de 0.15 segundos en el aire,
+	# ignoramos cualquier colisión de pared (la esquina) y devolvemos la inercia
+	# que move_and_slide nos intentó quitar.
+	if not is_on_floor() and air_time < 0.15:
+		velocity.x = pre_slide_velocity.x
+		velocity.z = pre_slide_velocity.z
+		
+	# El rebote solo se activa si chocamos con una pared real (pasados los 0.15s)
+	elif is_on_wall() and not is_on_floor() and is_jumping:
 		var wall_normal = get_wall_normal()
 		var bounced_vel = pre_slide_velocity.bounce(wall_normal)
 		
 		velocity.x = bounced_vel.x * wall_bounciness
 		velocity.z = bounced_vel.z * wall_bounciness
 		
+		is_jumping = false # Consumimos el rebote para no flotar
 		_rotate_mesh(velocity)
 
 func _rotate_camera(move_x: float, move_y: float) -> void:
@@ -149,30 +179,13 @@ func _rotate_camera(move_x: float, move_y: float) -> void:
 		spring_arm.rotation_degrees.x -= move_y
 		spring_arm.rotation_degrees.x = clamp(spring_arm.rotation_degrees.x, min_pitch, max_pitch)
 
-func _handle_walking(delta: float) -> void:
-	# Solo caminamos si estamos en el suelo y NO estamos cargando un salto
-	if is_on_floor():
-		if is_charging:
-			# Si estamos cargando el salto, la rana se detiene. 
-			# Usamos fricción para que frene suavemente si estaba caminando en hielo.
-			var current_friction = ice_friction if on_ice else friction
-			velocity.x = move_toward(velocity.x, 0, current_friction * delta)
-			velocity.z = move_toward(velocity.z, 0, current_friction * delta)
-			return
-
-		var input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+func _handle_hops() -> void:
+	if is_on_floor() and not is_charging and hop_timer <= 0:
+		var z_input = Input.get_axis("move_back", "move_forward") 
+		var x_input = Input.get_axis("move_left", "move_right")
 		
-		# Ajustes por superficie
-		var current_speed = walk_speed
-		var current_accel = ice_acceleration if on_ice else acceleration
-		var current_friction = ice_friction if on_ice else friction
-		
-		if on_sticky:
-			current_speed *= sticky_multiplier
-
-		if input_dir != Vector2.ZERO:
-			# Mover relativo a la cámara
-			var forward_dir = camera_pivot.global_transform.basis.z
+		if z_input != 0 or x_input != 0:
+			var forward_dir = -camera_pivot.global_transform.basis.z
 			forward_dir.y = 0
 			forward_dir = forward_dir.normalized()
 			
@@ -180,20 +193,21 @@ func _handle_walking(delta: float) -> void:
 			right_dir.y = 0
 			right_dir = right_dir.normalized()
 			
-			var move_dir = (forward_dir * input_dir.y + right_dir * input_dir.x).normalized()
+			var move_dir = (forward_dir * z_input + right_dir * x_input).normalized()
 			
-			velocity.x = move_toward(velocity.x, move_dir.x * current_speed, current_accel * delta)
-			velocity.z = move_toward(velocity.z, move_dir.z * current_speed, current_accel * delta)
+			var final_forward = hop_forward_force
+			var final_upward = hop_upward_force
+			if on_sticky:
+				final_forward *= sticky_multiplier
+				final_upward *= sticky_multiplier
 			
-			# Rotar visualmente (interpolado para que no sea un giro robótico instantáneo)
-			if visual_mesh:
-				var target_angle = atan2(velocity.x, velocity.z)
-				# 10.0 es la velocidad de giro visual, puedes subirlo si quieres que gire más rápido
-				visual_mesh.rotation.y = lerp_angle(visual_mesh.rotation.y, target_angle, 15.0 * delta) 
-		else:
-			# Frenar cuando no se presionan teclas
-			velocity.x = move_toward(velocity.x, 0, current_friction * delta)
-			velocity.z = move_toward(velocity.z, 0, current_friction * delta)
+			velocity = move_dir * final_forward
+			velocity.y = final_upward
+			hop_timer = hop_cooldown
+			
+			is_jumping = true 
+			
+			_rotate_mesh(velocity)
 
 func _handle_charged_jump(delta: float) -> void:
 	if not is_on_floor():
@@ -205,6 +219,8 @@ func _handle_charged_jump(delta: float) -> void:
 	if Input.is_action_just_pressed("jump"):
 		is_charging = true
 		current_charge = 0.0
+		velocity.x = 0
+		velocity.z = 0
 		if charge_bar_ui: 
 			charge_bar_ui.visible = true
 			charge_bar_ui.value = 0.0
@@ -239,9 +255,10 @@ func _execute_charged_jump() -> void:
 	velocity = jump_dir * forward_f
 	velocity.y = upward_f
 	
+	is_jumping = true 
+	
 	_rotate_mesh(jump_dir)
 
 func _rotate_mesh(direction: Vector3) -> void:
-	# Esta función se mantiene para giros instantáneos (como al rebotar o saltar)
 	if visual_mesh and (direction.x != 0 or direction.z != 0):
 		visual_mesh.rotation.y = atan2(direction.x, direction.z)
